@@ -8,9 +8,19 @@ import Toybox.WatchUi;
 
 const SCREEN_MARGIN = 2;
 
+const BATTERY_Y = 6;
+const BATTERY_WIDTH = 26;
+const BATTERY_HEIGHT = 12;
+const BATTERY_TIP_WIDTH = 2;
+const BATTERY_TIP_HEIGHT = 6;
+const BATTERY_PADDING = 2;
+const BATTERY_HALF_PERCENT = 50;
+const BATTERY_LOW_PERCENT = 20;
+
 class WatchFaceView extends WatchUi.WatchFace {
 
     private var _timeFont as FontResource;
+    private var _batteryX as Number = 0;
 
     function initialize() {
         WatchFace.initialize();
@@ -24,6 +34,18 @@ class WatchFaceView extends WatchUi.WatchFace {
         var timeLabel = View.findDrawableById("TimeLabel") as Text;
         timeLabel.setFont(_timeFont);
         timeLabel.setLocation(leftEdgeForWidestTime(dc, timeLabel.locY), timeLabel.locY);
+
+        positionBattery(dc);
+    }
+
+    // Puts the battery as far right as the round edge allows at its height
+    private function positionBattery(dc as Dc) as Void {
+        var centerX = dc.getWidth() / 2.0;
+        var radius = centerX - SCREEN_MARGIN;
+        var dy = BATTERY_Y - dc.getHeight() / 2.0;
+
+        var right = centerX + Math.sqrt(radius * radius - dy * dy);
+        _batteryX = (right - BATTERY_WIDTH - BATTERY_TIP_WIDTH).toNumber();
     }
 
     // The left edge that keeps the widest possible time inside the round screen
@@ -70,6 +92,27 @@ class WatchFaceView extends WatchUi.WatchFace {
 
         // Call the parent onUpdate function to redraw the layout
         View.onUpdate(dc);
+
+        // Drawn after the layout, which would otherwise paint over it
+        drawBattery(dc);
+    }
+
+    // A battery outline, filled in proportion to the charge left
+    private function drawBattery(dc as Dc) as Void {
+        var percent = System.getSystemStats().battery;
+        var color = percent < BATTERY_HALF_PERCENT ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_DK_GRAY;
+        var tipY = BATTERY_Y + (BATTERY_HEIGHT - BATTERY_TIP_HEIGHT) / 2;
+
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.drawRectangle(_batteryX, BATTERY_Y, BATTERY_WIDTH, BATTERY_HEIGHT);
+        dc.fillRectangle(_batteryX + BATTERY_WIDTH, tipY, BATTERY_TIP_WIDTH, BATTERY_TIP_HEIGHT);
+
+        var fillColor = percent <= BATTERY_LOW_PERCENT ? Graphics.COLOR_RED : color;
+        var fillWidth = (BATTERY_WIDTH - 2 * BATTERY_PADDING) * percent / 100;
+
+        dc.setColor(fillColor, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(_batteryX + BATTERY_PADDING, BATTERY_Y + BATTERY_PADDING,
+            fillWidth, BATTERY_HEIGHT - 2 * BATTERY_PADDING);
     }
 
     // Called when this View is removed from the screen. Save the
