@@ -8,7 +8,7 @@ SIM_TIMEOUT ?= 120
 
 # Each font to generate, as name:size:variant, where variant is regular, bold, icon or outline.
 # Override to try others: make fonts FONT_SPECS="time:52:bold date:22:regular"
-FONT_SPECS ?= time:48:regular date:20:regular icons:18:icon notification:14:outline
+FONT_SPECS ?= time:48:bold date:20:regular icons:18:icon notification:14:outline
 FONT_REGULAR ?= fonts/dejavu-sans-latin-400-normal.ttf
 FONT_BOLD ?= fonts/dejavu-sans-latin-700-normal.ttf
 FONT_ICON ?= fonts/fa-brands-400.ttf
