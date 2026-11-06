@@ -19,9 +19,15 @@ CHARS_DATE := 32,48-57,65-90,97-122
 CHARS_ICONS := 62100
 # U+F0E0, an envelope
 CHARS_NOTIFICATION := 61664
+# Icon glyphs are renumbered to this ASCII code ("A"), since the 735XT shows
+# private-use code points as boxes, though the simulator shows them fine.
+ICON_CHAR_ID := 65
 
 SDK := $(patsubst %/,%,$(shell cat $(HOME)/.Garmin/ConnectIQ/current-sdk.cfg 2>/dev/null))
 PRG := bin/$(notdir $(CURDIR))-$(DEVICE).prg
+RELEASE_PRG := bin/$(notdir $(CURDIR))-$(DEVICE)-release.prg
+WATCH_DISK ?= /dev/disk/by-label/GARMIN
+WATCH_APP ?= GARMIN/APPS/WATCHFC.PRG
 SOURCES := manifest.xml monkey.jungle $(shell find source resources -type f)
 
 # The simulator greets each connection with a banner once it can accept an app;
@@ -36,7 +42,7 @@ require = @for tool in $(1); do \
 		command -v "$$tool" >/dev/null || { echo "missing required program: $$tool" >&2; exit 1; }; \
 	done
 
-.PHONY: build sim run fonts
+.PHONY: build sim run fonts install
 
 build: $(PRG)
 
@@ -68,6 +74,26 @@ run: build sim
 	$(call require,java "$(SDK)/bin/monkeydo")
 	"$(SDK)/bin/monkeydo" $(PRG) $(DEVICE)
 
+$(RELEASE_PRG): $(SOURCES)
+	$(call require,java "$(SDK)/bin/monkeyc")
+	"$(SDK)/bin/monkeyc" -d $(DEVICE) -f monkey.jungle -o $@ -y "$(KEY)" -w -r
+
+# Copies a release build to a watch connected over USB, then unmounts it so it's
+# safe to unplug. A mount left over from before is redone, in case it's read-only.
+install: $(RELEASE_PRG)
+	$(call require,udisksctl findmnt readlink cmp sync)
+	@set -e; \
+	[ -e "$(WATCH_DISK)" ] || { echo "watch not found at $(WATCH_DISK); is it connected?" >&2; exit 1; }; \
+	disk=$$(readlink -f "$(WATCH_DISK)"); \
+	if findmnt -rn --source "$$disk" >/dev/null; then udisksctl unmount -b "$$disk" >/dev/null; fi; \
+	udisksctl mount -b "$$disk" >/dev/null; \
+	target="$$(findmnt -rno TARGET --source "$$disk")/$(WATCH_APP)"; \
+	cp $< "$$target"; \
+	sync; \
+	cmp $< "$$target"; \
+	udisksctl unmount -b "$$disk" >/dev/null; \
+	echo "installed $< as $(WATCH_APP); safe to unplug"
+
 # Regenerates the bitmap fonts in resources/fonts. The output is committed, so a
 # plain build doesn't need fontbm. A new name also needs an entry in fonts.xml.
 fonts:
@@ -93,4 +119,7 @@ fonts:
 		fontbm --font-file "$$file" --font-size "$$size" --chars "$$chars" \
 			--output "resources/fonts/$$name" --data-format txt --texture-size 256x256 \
 			--texture-crop-width --texture-crop-height || exit 1; \
+		case "$$variant" in \
+			icon|outline) sed -i -E 's/^char id=[0-9]+/char id=$(ICON_CHAR_ID)/' "resources/fonts/$$name.fnt" ;; \
+		esac; \
 	done

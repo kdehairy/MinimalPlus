@@ -17,8 +17,8 @@ const BATTERY_PADDING = 2;
 const BATTERY_HALF_PERCENT = 50;
 const BATTERY_LOW_PERCENT = 20;
 
-const NOTIFICATION_GLYPH = 0xF0E0;
-const BLUETOOTH_GLYPH = 0xF294;
+// Each icon font holds a single glyph, renumbered to this character by `make fonts`
+const ICON_GLYPH = "A";
 const BLUETOOTH_GAP = 6;
 
 class WatchFaceView extends WatchUi.WatchFace {
@@ -125,7 +125,7 @@ class WatchFaceView extends WatchUi.WatchFace {
 
     private function drawNotification(dc as Dc) as Void {
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_notificationX, _notificationY, _notificationFont, NOTIFICATION_GLYPH.toChar().toString(),
+        dc.drawText(_notificationX, _notificationY, _notificationFont, ICON_GLYPH,
             Graphics.TEXT_JUSTIFY_LEFT);
     }
 
@@ -134,7 +134,7 @@ class WatchFaceView extends WatchUi.WatchFace {
         var y = BATTERY_Y + (BATTERY_HEIGHT - dc.getFontHeight(_iconFont)) / 2;
 
         dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_batteryX - BLUETOOTH_GAP, y, _iconFont, BLUETOOTH_GLYPH.toChar().toString(),
+        dc.drawText(_batteryX - BLUETOOTH_GAP, y, _iconFont, ICON_GLYPH,
             Graphics.TEXT_JUSTIFY_RIGHT);
     }
 

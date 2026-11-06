@@ -1,6 +1,6 @@
 <fonts xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
     <font id="TimeFont" filename="time.fnt" filter="0123456789:" />
-    <font id="IconFont" filename="icons.fnt" filter="&#xF294;" />
-    <font id="NotificationFont" filename="notification.fnt" filter="&#xF0E0;" />
+    <font id="IconFont" filename="icons.fnt" filter="A" />
+    <font id="NotificationFont" filename="notification.fnt" filter="A" />
     <font id="DateFont" filename="date.fnt" filter=" 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz" />
 </fonts>
