@@ -17,6 +17,7 @@ const BATTERY_PADDING = 2;
 const BATTERY_HALF_PERCENT = 50;
 const BATTERY_LOW_PERCENT = 20;
 
+const NOTIFICATION_GLYPH = 0xF0E0;
 const BLUETOOTH_GLYPH = 0xF294;
 const BLUETOOTH_GAP = 6;
 
@@ -24,12 +25,16 @@ class WatchFaceView extends WatchUi.WatchFace {
 
     private var _timeFont as FontResource;
     private var _iconFont as FontResource;
+    private var _notificationFont as FontResource;
     private var _batteryX as Number = 0;
+    private var _notificationX as Number = 0;
+    private var _notificationY as Number = 0;
 
     function initialize() {
         WatchFace.initialize();
         _timeFont = WatchUi.loadResource(Rez.Fonts.TimeFont) as FontResource;
         _iconFont = WatchUi.loadResource(Rez.Fonts.IconFont) as FontResource;
+        _notificationFont = WatchUi.loadResource(Rez.Fonts.NotificationFont) as FontResource;
     }
 
     // Load your resources here
@@ -41,16 +46,26 @@ class WatchFaceView extends WatchUi.WatchFace {
         timeLabel.setLocation(leftEdgeForWidestTime(dc, timeLabel.locY), timeLabel.locY);
 
         positionBattery(dc);
+        positionNotification(dc);
+    }
+
+    // How far the round edge allows drawing either side of the center at a height
+    private function visibleHalfWidth(dc as Dc, y as Numeric) as Decimal {
+        var radius = dc.getWidth() / 2.0 - SCREEN_MARGIN;
+        var dy = y - dc.getHeight() / 2.0;
+        return Math.sqrt(radius * radius - dy * dy);
     }
 
     // Puts the battery as far right as the round edge allows at its height
     private function positionBattery(dc as Dc) as Void {
-        var centerX = dc.getWidth() / 2.0;
-        var radius = centerX - SCREEN_MARGIN;
-        var dy = BATTERY_Y - dc.getHeight() / 2.0;
-
-        var right = centerX + Math.sqrt(radius * radius - dy * dy);
+        var right = dc.getWidth() / 2.0 + visibleHalfWidth(dc, BATTERY_Y);
         _batteryX = (right - BATTERY_WIDTH - BATTERY_TIP_WIDTH).toNumber();
+    }
+
+    // Puts the notification icon as far left as the round edge allows, in line with the battery
+    private function positionNotification(dc as Dc) as Void {
+        _notificationY = BATTERY_Y + (BATTERY_HEIGHT - dc.getFontHeight(_notificationFont)) / 2;
+        _notificationX = Math.ceil(dc.getWidth() / 2.0 - visibleHalfWidth(dc, _notificationY)).toNumber();
     }
 
     // The left edge that keeps the widest possible time inside the round screen
@@ -103,6 +118,15 @@ class WatchFaceView extends WatchUi.WatchFace {
         if (!System.getDeviceSettings().phoneConnected) {
             drawBluetoothAlert(dc);
         }
+        if (System.getDeviceSettings().notificationCount > 0) {
+            drawNotification(dc);
+        }
+    }
+
+    private function drawNotification(dc as Dc) as Void {
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(_notificationX, _notificationY, _notificationFont, NOTIFICATION_GLYPH.toChar().toString(),
+            Graphics.TEXT_JUSTIFY_LEFT);
     }
 
     // A red Bluetooth rune, just left of the battery

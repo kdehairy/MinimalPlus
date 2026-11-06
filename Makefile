@@ -6,16 +6,19 @@ CIQ ?= $(HOME)/git_tree/connectiq-sdk-manager-container/ciq
 CIQ_ENGINE ?= docker
 SIM_TIMEOUT ?= 120
 
-# Each font to generate, as name:size:variant, where variant is regular, bold or icon.
+# Each font to generate, as name:size:variant, where variant is regular, bold, icon or outline.
 # Override to try others: make fonts FONT_SPECS="time:52:bold date:22:regular"
-FONT_SPECS ?= time:48:regular date:20:regular icons:18:icon
+FONT_SPECS ?= time:48:regular date:20:regular icons:18:icon notification:14:outline
 FONT_REGULAR ?= fonts/dejavu-sans-latin-400-normal.ttf
 FONT_BOLD ?= fonts/dejavu-sans-latin-700-normal.ttf
 FONT_ICON ?= fonts/fa-brands-400.ttf
+FONT_OUTLINE ?= fonts/fa-regular-400.ttf
 CHARS_TIME := 48-58
 CHARS_DATE := 32,48-57,65-90,97-122
 # U+F294, the Bluetooth rune
 CHARS_ICONS := 62100
+# U+F0E0, an envelope
+CHARS_NOTIFICATION := 61664
 
 SDK := $(patsubst %/,%,$(shell cat $(HOME)/.Garmin/ConnectIQ/current-sdk.cfg 2>/dev/null))
 PRG := bin/$(notdir $(CURDIR))-$(DEVICE).prg
@@ -75,12 +78,14 @@ fonts:
 			regular) file="$(FONT_REGULAR)" ;; \
 			bold) file="$(FONT_BOLD)" ;; \
 			icon) file="$(FONT_ICON)" ;; \
-			*) echo "$$spec: variant must be regular, bold or icon" >&2; exit 1 ;; \
+			outline) file="$(FONT_OUTLINE)" ;; \
+			*) echo "$$spec: variant must be regular, bold, icon or outline" >&2; exit 1 ;; \
 		esac; \
 		case "$$name" in \
 			time) chars="$(CHARS_TIME)" ;; \
 			date) chars="$(CHARS_DATE)" ;; \
 			icons) chars="$(CHARS_ICONS)" ;; \
+			notification) chars="$(CHARS_NOTIFICATION)" ;; \
 			*) echo "$$spec: no characters defined for '$$name'" >&2; exit 1 ;; \
 		esac; \
 		[[ "$$size" =~ ^[0-9]+$$ ]] || { echo "$$spec: size must be a number" >&2; exit 1; }; \
