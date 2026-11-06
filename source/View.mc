@@ -17,14 +17,19 @@ const BATTERY_PADDING = 2;
 const BATTERY_HALF_PERCENT = 50;
 const BATTERY_LOW_PERCENT = 20;
 
+const BLUETOOTH_GLYPH = 0xF294;
+const BLUETOOTH_GAP = 6;
+
 class WatchFaceView extends WatchUi.WatchFace {
 
     private var _timeFont as FontResource;
+    private var _iconFont as FontResource;
     private var _batteryX as Number = 0;
 
     function initialize() {
         WatchFace.initialize();
         _timeFont = WatchUi.loadResource(Rez.Fonts.TimeFont) as FontResource;
+        _iconFont = WatchUi.loadResource(Rez.Fonts.IconFont) as FontResource;
     }
 
     // Load your resources here
@@ -95,6 +100,18 @@ class WatchFaceView extends WatchUi.WatchFace {
 
         // Drawn after the layout, which would otherwise paint over it
         drawBattery(dc);
+        if (!System.getDeviceSettings().phoneConnected) {
+            drawBluetoothAlert(dc);
+        }
+    }
+
+    // A red Bluetooth rune, just left of the battery
+    private function drawBluetoothAlert(dc as Dc) as Void {
+        var y = BATTERY_Y + (BATTERY_HEIGHT - dc.getFontHeight(_iconFont)) / 2;
+
+        dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(_batteryX - BLUETOOTH_GAP, y, _iconFont, BLUETOOTH_GLYPH.toChar().toString(),
+            Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
     // A battery outline, filled in proportion to the charge left
