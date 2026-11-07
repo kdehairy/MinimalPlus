@@ -6,10 +6,12 @@ class WatchFaceView extends WatchUi.WatchFace {
 
     private var _dateTime as DateTimeView?;
     private var _statusBar as StatusBarView?;
+    private var _stepsBar as StepsBarView;
     private var _theme as Theme;
 
     function initialize() {
         WatchFace.initialize();
+        _stepsBar = new StepsBarView();
         _theme = new Theme();
     }
 
@@ -41,6 +43,7 @@ class WatchFaceView extends WatchUi.WatchFace {
 
         (_dateTime as DateTimeView).draw(dc, _theme);
         (_statusBar as StatusBarView).draw(dc, _theme);
+        _stepsBar.draw(dc, _theme);
     }
 
     // Called when this View is removed from the screen. Save the

@@ -17,10 +17,15 @@ module Screen {
 
     // How far the round edge allows drawing either side of the center at a height
     function visibleHalfWidth(dc as Dc, y as Numeric) as Decimal {
-        var margin = 2;
-        var radius = dc.getWidth() / 2.0 - margin;
+        var radius = edgeRadius(dc);
         var dy = y - dc.getHeight() / 2.0;
         return Math.sqrt(radius * radius - dy * dy);
+    }
+
+    // The radius of the circle that drawing stays inside
+    function edgeRadius(dc as Dc) as Decimal {
+        var margin = 2;
+        return dc.getWidth() / 2.0 - margin;
     }
 
 }

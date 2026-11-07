@@ -6,19 +6,22 @@ CIQ ?= $(HOME)/git_tree/connectiq-sdk-manager-container/ciq
 CIQ_ENGINE ?= docker
 SIM_TIMEOUT ?= 120
 
-# Each font to generate, as name:size:variant, where variant is regular, segment, icon or outline.
+# Each font to generate, as name:size:variant, where variant is regular, segment, icon, outline or solid.
 # Override to try others: make fonts FONT_SPECS="time:52:segment date:22:regular"
-FONT_SPECS ?= time:48:segment date:20:regular icons:18:icon notification:14:outline
+FONT_SPECS ?= time:48:segment date:20:regular icons:18:icon notification:14:outline steps:18:solid
 FONT_REGULAR ?= fonts/dejavu-sans-latin-400-normal.ttf
 FONT_SEGMENT ?= fonts/DSEG7Classic-Bold.ttf
 FONT_ICON ?= fonts/fa-brands-400.ttf
 FONT_OUTLINE ?= fonts/fa-regular-400.ttf
+FONT_SOLID ?= fonts/fa-solid-900.ttf
 CHARS_TIME := 48-58
 CHARS_DATE := 32,48-57,65-90,97-122
 # U+F294, the Bluetooth rune
 CHARS_ICONS := 62100
 # U+F0E0, an envelope
 CHARS_NOTIFICATION := 61664
+# U+F54B, shoe prints. They face right in the font, so `make fonts` turns them to face up.
+CHARS_STEPS := 62795
 # Icon glyphs are renumbered to this ASCII code ("A"), since the 735XT shows
 # private-use code points as boxes, though the simulator shows them fine.
 ICON_CHAR_ID := 65
@@ -97,7 +100,7 @@ install: $(RELEASE_PRG)
 # Regenerates the bitmap fonts in resources/fonts. The output is committed, so a
 # plain build doesn't need fontbm. A new name also needs an entry in fonts.xml.
 fonts:
-	$(call require,fontbm)
+	$(call require,fontbm magick)
 	@for spec in $(FONT_SPECS); do \
 		IFS=: read -r name size variant <<< "$$spec"; \
 		case "$$variant" in \
@@ -105,13 +108,15 @@ fonts:
 			segment) file="$(FONT_SEGMENT)" ;; \
 			icon) file="$(FONT_ICON)" ;; \
 			outline) file="$(FONT_OUTLINE)" ;; \
-			*) echo "$$spec: variant must be regular, segment, icon or outline" >&2; exit 1 ;; \
+			solid) file="$(FONT_SOLID)" ;; \
+			*) echo "$$spec: variant must be regular, segment, icon, outline or solid" >&2; exit 1 ;; \
 		esac; \
 		case "$$name" in \
 			time) chars="$(CHARS_TIME)" ;; \
 			date) chars="$(CHARS_DATE)" ;; \
 			icons) chars="$(CHARS_ICONS)" ;; \
 			notification) chars="$(CHARS_NOTIFICATION)" ;; \
+			steps) chars="$(CHARS_STEPS)" ;; \
 			*) echo "$$spec: no characters defined for '$$name'" >&2; exit 1 ;; \
 		esac; \
 		[[ "$$size" =~ ^[0-9]+$$ ]] || { echo "$$spec: size must be a number" >&2; exit 1; }; \
@@ -120,6 +125,13 @@ fonts:
 			--output "resources/fonts/$$name" --data-format txt --texture-size 256x256 \
 			--texture-crop-width --texture-crop-height || exit 1; \
 		case "$$variant" in \
-			icon|outline) sed -i -E 's/^char id=[0-9]+/char id=$(ICON_CHAR_ID)/' "resources/fonts/$$name.fnt" ;; \
+			icon|outline|solid) sed -i -E 's/^char id=[0-9]+/char id=$(ICON_CHAR_ID)/' "resources/fonts/$$name.fnt" ;; \
 		esac; \
+		if [ "$$name" = steps ]; then \
+			fnt="resources/fonts/$$name.fnt"; \
+			w=$$(sed -nE 's/^char .* width=([0-9]+).*/\1/p' "$$fnt"); \
+			h=$$(sed -nE 's/^char .* height=([0-9]+).*/\1/p' "$$fnt"); \
+			magick "resources/fonts/$${name}_0.png" -rotate -90 "resources/fonts/$${name}_0.png"; \
+			sed -i -E "s/lineHeight=[0-9]+ base=[0-9]+/lineHeight=$$w base=$$w/; s/scaleW=[0-9]+ scaleH=[0-9]+/scaleW=$$h scaleH=$$w/; s/ width=[0-9]+/ width=$$h/; s/ height=[0-9]+/ height=$$w/; s/xadvance=[0-9]+/xadvance=$$h/; s/xoffset=-?[0-9]+/xoffset=0/; s/yoffset=-?[0-9]+/yoffset=0/" "$$fnt"; \
+		fi; \
 	done
