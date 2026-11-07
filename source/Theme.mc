@@ -12,9 +12,9 @@ class Theme {
 
     var background as Number;
     var time as Number;
-    // The date, the notification icon, the battery below half charge, the steps bar's fill and icon
+    // The date, the notification icon, the battery below half charge, the steps bar's fill, icon and count
     var secondary as Number;
-    // The battery at half charge or above, the steps bar's base and the step count
+    // The battery at half charge or above and the steps bar's base
     var muted as Number;
     // The Bluetooth alert and a low battery's fill
     var alert as Number;

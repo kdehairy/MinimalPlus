@@ -54,7 +54,7 @@ class StepsBarView {
         var y = ICON_Y + dc.getFontHeight(_iconFont) - height;
         var stepsText = steps.toString();
 
-        dc.setColor(theme.muted, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(theme.secondary, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, _countFont, stepsText, Graphics.TEXT_JUSTIFY_LEFT);
 
         var slashX = x + dc.getTextWidthInPixels(stepsText, _countFont);
