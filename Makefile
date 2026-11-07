@@ -6,16 +6,18 @@ CIQ ?= $(HOME)/git_tree/connectiq-sdk-manager-container/ciq
 CIQ_ENGINE ?= docker
 SIM_TIMEOUT ?= 120
 
-# Each font to generate, as name:size:variant, where variant is regular, segment, icon, outline or solid.
+# Each font to generate, as name:size:variant, where variant is regular, segment, segment-regular, icon, outline or solid.
 # Override to try others: make fonts FONT_SPECS="time:52:segment date:22:regular"
-FONT_SPECS ?= time:48:segment date:20:regular icons:18:icon notification:14:outline steps:18:solid
+FONT_SPECS ?= time:48:segment date:20:regular icons:18:icon notification:14:outline steps:18:solid stepcount:10:segment-regular
 FONT_REGULAR ?= fonts/dejavu-sans-latin-400-normal.ttf
 FONT_SEGMENT ?= fonts/DSEG7Classic-Bold.ttf
+FONT_SEGMENT_REGULAR ?= fonts/DSEG7Classic-Regular.ttf
 FONT_ICON ?= fonts/fa-brands-400.ttf
 FONT_OUTLINE ?= fonts/fa-regular-400.ttf
 FONT_SOLID ?= fonts/fa-solid-900.ttf
 CHARS_TIME := 48-58
 CHARS_DATE := 32,48-57,65-90,97-122
+CHARS_STEP_COUNT := 48-57
 # U+F294, the Bluetooth rune
 CHARS_ICONS := 62100
 # U+F0E0, an envelope
@@ -106,10 +108,11 @@ fonts:
 		case "$$variant" in \
 			regular) file="$(FONT_REGULAR)" ;; \
 			segment) file="$(FONT_SEGMENT)" ;; \
+			segment-regular) file="$(FONT_SEGMENT_REGULAR)" ;; \
 			icon) file="$(FONT_ICON)" ;; \
 			outline) file="$(FONT_OUTLINE)" ;; \
 			solid) file="$(FONT_SOLID)" ;; \
-			*) echo "$$spec: variant must be regular, segment, icon, outline or solid" >&2; exit 1 ;; \
+			*) echo "$$spec: variant must be regular, segment, segment-regular, icon, outline or solid" >&2; exit 1 ;; \
 		esac; \
 		case "$$name" in \
 			time) chars="$(CHARS_TIME)" ;; \
@@ -117,6 +120,7 @@ fonts:
 			icons) chars="$(CHARS_ICONS)" ;; \
 			notification) chars="$(CHARS_NOTIFICATION)" ;; \
 			steps) chars="$(CHARS_STEPS)" ;; \
+			stepcount) chars="$(CHARS_STEP_COUNT)" ;; \
 			*) echo "$$spec: no characters defined for '$$name'" >&2; exit 1 ;; \
 		esac; \
 		[[ "$$size" =~ ^[0-9]+$$ ]] || { echo "$$spec: size must be a number" >&2; exit 1; }; \
@@ -131,7 +135,7 @@ fonts:
 			fnt="resources/fonts/$$name.fnt"; \
 			w=$$(sed -nE 's/^char .* width=([0-9]+).*/\1/p' "$$fnt"); \
 			h=$$(sed -nE 's/^char .* height=([0-9]+).*/\1/p' "$$fnt"); \
-			magick "resources/fonts/$${name}_0.png" -rotate -90 "resources/fonts/$${name}_0.png"; \
+			magick "resources/fonts/$${name}_0.png" -rotate -90 -strip "resources/fonts/$${name}_0.png"; \
 			sed -i -E "s/lineHeight=[0-9]+ base=[0-9]+/lineHeight=$$w base=$$w/; s/scaleW=[0-9]+ scaleH=[0-9]+/scaleW=$$h scaleH=$$w/; s/ width=[0-9]+/ width=$$h/; s/ height=[0-9]+/ height=$$w/; s/xadvance=[0-9]+/xadvance=$$h/; s/xoffset=-?[0-9]+/xoffset=0/; s/yoffset=-?[0-9]+/yoffset=0/" "$$fnt"; \
 		fi; \
 	done
