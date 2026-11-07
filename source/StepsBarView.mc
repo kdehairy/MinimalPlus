@@ -51,17 +51,17 @@ class StepsBarView {
         return x;
     }
 
-    // Ends level with the icon's bottom. The count font has no slash, so it's drawn as a line.
+    // Shares the icon's baseline. The count font has no slash, so it's drawn as a line.
     private function drawCount(dc as Dc, theme as Theme, x as Number, steps as Number, goal as Number) as Void {
-        var height = dc.getFontHeight(_countFont);
-        var y = ICON_Y + dc.getFontHeight(_iconFont) - height;
+        var ascent = Graphics.getFontAscent(_countFont);
+        var y = ICON_Y + Graphics.getFontAscent(_iconFont) - ascent;
         var stepsText = steps.toString();
 
         dc.setColor(theme.secondary, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, _countFont, stepsText, Graphics.TEXT_JUSTIFY_LEFT);
 
         var slashX = x + dc.getTextWidthInPixels(stepsText, _countFont);
-        dc.drawLine(slashX, y + height - 1, slashX + SLASH_WIDTH - 1, y);
+        dc.drawLine(slashX, y + ascent - 1, slashX + SLASH_WIDTH - 1, y);
 
         dc.drawText(slashX + SLASH_WIDTH, y, _countFont, goal.toString(), Graphics.TEXT_JUSTIFY_LEFT);
     }
