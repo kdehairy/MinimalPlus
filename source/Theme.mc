@@ -7,8 +7,8 @@ class Theme {
 
     private const PROPERTY_KEY = "Theme";
     // These match the listEntry values in resources/settings/settings.xml
+    private const ID_CLASSIC = 0;
     private const ID_BLUE = 1;
-    private const ID_CASIO_LCD = 2;
 
     var background as Number;
     var time as Number;
@@ -28,19 +28,19 @@ class Theme {
             secondary = Graphics.COLOR_BLUE;
             muted = Graphics.COLOR_DK_BLUE;
             alert = Graphics.COLOR_RED;
-        } else if (id == ID_CASIO_LCD) {
-            background = Graphics.COLOR_WHITE;
-            time = Graphics.COLOR_BLACK;
-            secondary = Graphics.COLOR_DK_GRAY;
-            muted = Graphics.COLOR_LT_GRAY;
-            alert = Graphics.COLOR_DK_RED;
-        } else {
-            // Classic, also the fallback for an unknown value
+        } else if (id == ID_CLASSIC) {
             background = Graphics.COLOR_BLACK;
             time = Graphics.COLOR_WHITE;
             secondary = Graphics.COLOR_LT_GRAY;
             muted = Graphics.COLOR_DK_GRAY;
             alert = Graphics.COLOR_RED;
+        } else {
+            // Casio LCD, the default and the fallback for an unknown value
+            background = Graphics.COLOR_WHITE;
+            time = Graphics.COLOR_BLACK;
+            secondary = Graphics.COLOR_DK_GRAY;
+            muted = Graphics.COLOR_LT_GRAY;
+            alert = Graphics.COLOR_DK_RED;
         }
     }
 
