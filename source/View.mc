@@ -41,7 +41,8 @@ class WatchFaceView extends WatchUi.WatchFace {
 
         _dateTime = new DateTimeView(dc,
             View.findDrawableById("TimeLabel") as Text,
-            View.findDrawableById("DateLabel") as Text);
+            View.findDrawableById("DateLabel") as Text,
+            View.findDrawableById("AmPmLabel") as Text);
         _statusBar = new StatusBarView(dc);
     }
 

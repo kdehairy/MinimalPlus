@@ -8,7 +8,7 @@ A minimal watch face for Garmin watches.
 
 ## Features
 
-- Time in large digits, in 24-hour format
+- Time in large digits, following the watch's 12 or 24-hour setting, with AM/PM in 12-hour time
 - Date with day of the week, day and month
 - Battery level indicator, which turns red at 20% or lower
 - Bluetooth alert, shown in red when the phone is disconnected
