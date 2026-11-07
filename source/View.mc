@@ -43,7 +43,11 @@ class WatchFaceView extends WatchUi.WatchFace {
 
         var timeLabel = View.findDrawableById("TimeLabel") as Text;
         timeLabel.setFont(_timeFont);
-        timeLabel.setLocation(leftEdgeForWidestTime(dc, timeLabel.locY), timeLabel.locY);
+        timeLabel.setLocation(rightEdgeForTime(dc, timeLabel.locY), timeLabel.locY);
+
+        // The date ends at the same right edge as the time
+        var dateLabel = View.findDrawableById("DateLabel") as Text;
+        dateLabel.setLocation(timeLabel.locX, dateLabel.locY);
 
         positionBattery(dc);
         positionNotification(dc);
@@ -68,24 +72,13 @@ class WatchFaceView extends WatchUi.WatchFace {
         _notificationX = Math.ceil(dc.getWidth() / 2.0 - visibleHalfWidth(dc, _notificationY)).toNumber();
     }
 
-    // The left edge that keeps the widest possible time inside the round screen
-    private function leftEdgeForWidestTime(dc as Dc, timeY as Numeric) as Numeric {
+    // The right edge that keeps the time inside the round screen
+    private function rightEdgeForTime(dc as Dc, timeY as Numeric) as Numeric {
         // The screen narrows away from its center, so the bottom of the digits is
-        // the widest point that has to fit
+        // the point that has to fit
         var radius = dc.getWidth() / 2.0;
         var dy = timeY + Graphics.getFontAscent(_timeFont) - dc.getHeight() / 2.0;
-        var rightEdge = radius + Math.sqrt(radius * radius - dy * dy);
-
-        var widestDigit = 0;
-        for (var digit = 0; digit <= 9; digit++) {
-            var width = dc.getTextWidthInPixels(digit.toString(), _timeFont);
-            if (width > widestDigit) {
-                widestDigit = width;
-            }
-        }
-
-        var widestTime = 4 * widestDigit + dc.getTextWidthInPixels(":", _timeFont);
-        return rightEdge - widestTime - SCREEN_MARGIN;
+        return radius + Math.sqrt(radius * radius - dy * dy) - SCREEN_MARGIN;
     }
 
     // Called when this View is brought to the foreground. Restore
@@ -102,13 +95,11 @@ class WatchFaceView extends WatchUi.WatchFace {
         var timeLabel = View.findDrawableById("TimeLabel") as Text;
         timeLabel.setText(timeString);
 
-        // Get and show the current date, ending at the right edge of the time
+        // Get and show the current date
         var today = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         var dateString = Lang.format("$1$ $2$ $3$", [today.day_of_week, today.day, today.month]);
         var dateLabel = View.findDrawableById("DateLabel") as Text;
         dateLabel.setText(dateString);
-        var timeRight = timeLabel.locX + dc.getTextWidthInPixels(timeString, _timeFont);
-        dateLabel.setLocation(timeRight, dateLabel.locY);
 
         // Call the parent onUpdate function to redraw the layout
         View.onUpdate(dc);
