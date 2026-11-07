@@ -5,7 +5,7 @@ import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
-// Keeps the layout's time and date labels up to date. The layout draws them.
+// Draws the layout's time and date labels
 class DateTimeView {
 
     private var _timeFont as FontResource;
@@ -27,13 +27,16 @@ class DateTimeView {
         _dateLabel.setLocation(_timeLabel.locX, _dateLabel.locY);
     }
 
-    // Sets the current time and date, ready for the layout to draw
-    function update() as Void {
+    function draw(dc as Dc, theme as Theme) as Void {
         var clockTime = System.getClockTime();
         _timeLabel.setText(Lang.format("$1$:$2$", [clockTime.hour, clockTime.min.format("%02d")]));
+        _timeLabel.setColor(theme.time);
+        _timeLabel.draw(dc);
 
         var today = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         _dateLabel.setText(Lang.format("$1$ $2$ $3$", [today.day_of_week, today.day, today.month]));
+        _dateLabel.setColor(theme.secondary);
+        _dateLabel.draw(dc);
     }
 
 }

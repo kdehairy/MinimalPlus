@@ -6,9 +6,16 @@ class WatchFaceView extends WatchUi.WatchFace {
 
     private var _dateTime as DateTimeView?;
     private var _statusBar as StatusBarView?;
+    private var _theme as Theme;
 
     function initialize() {
         WatchFace.initialize();
+        _theme = new Theme();
+    }
+
+    // Picks up a theme newly chosen in the app settings
+    function reloadTheme() as Void {
+        _theme = new Theme();
     }
 
     // Load your resources here
@@ -29,12 +36,11 @@ class WatchFaceView extends WatchUi.WatchFace {
 
     // Update the view
     function onUpdate(dc as Dc) as Void {
-        (_dateTime as DateTimeView).update();
+        dc.setColor(_theme.time, _theme.background);
+        dc.clear();
 
-        // Call the parent onUpdate function to redraw the layout
-        View.onUpdate(dc);
-
-        (_statusBar as StatusBarView).draw(dc);
+        (_dateTime as DateTimeView).draw(dc, _theme);
+        (_statusBar as StatusBarView).draw(dc, _theme);
     }
 
     // Called when this View is removed from the screen. Save the

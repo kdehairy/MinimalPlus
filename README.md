@@ -13,3 +13,4 @@ A minimal watch face for Garmin watches.
 - Battery level indicator, which turns red at 20% or lower
 - Bluetooth alert, shown in red when the phone is disconnected
 - Envelope icon, shown when there are unread notifications
+- Color themes, chosen in the Connect IQ app: Classic, Blue and Casio LCD

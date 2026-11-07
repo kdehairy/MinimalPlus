@@ -1,4 +1,4 @@
 <layout id="WatchFace" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
-    <label id="DateLabel" y="38%" font="@Fonts.DateFont" justification="Graphics.TEXT_JUSTIFY_RIGHT" color="Graphics.COLOR_LT_GRAY" />
-    <label id="TimeLabel" y="50%" justification="Graphics.TEXT_JUSTIFY_RIGHT" color="Graphics.COLOR_WHITE" />
+    <label id="DateLabel" y="38%" font="@Fonts.DateFont" justification="Graphics.TEXT_JUSTIFY_RIGHT" />
+    <label id="TimeLabel" y="50%" justification="Graphics.TEXT_JUSTIFY_RIGHT" />
 </layout>

@@ -33,16 +33,15 @@ class StatusBarView {
         positionNotification(dc);
     }
 
-    // Must run after the layout draws, which would otherwise paint over it
-    function draw(dc as Dc) as Void {
+    function draw(dc as Dc, theme as Theme) as Void {
         var settings = System.getDeviceSettings();
 
-        drawBattery(dc);
+        drawBattery(dc, theme);
         if (!settings.phoneConnected) {
-            drawBluetoothAlert(dc);
+            drawBluetoothAlert(dc, theme);
         }
         if (settings.notificationCount > 0) {
-            drawNotification(dc);
+            drawNotification(dc, theme);
         }
     }
 
@@ -57,32 +56,32 @@ class StatusBarView {
         _notificationX = Screen.leftEdge(dc, _notificationY);
     }
 
-    private function drawNotification(dc as Dc) as Void {
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+    private function drawNotification(dc as Dc, theme as Theme) as Void {
+        dc.setColor(theme.secondary, Graphics.COLOR_TRANSPARENT);
         dc.drawText(_notificationX, _notificationY, _notificationFont, ICON_GLYPH,
             Graphics.TEXT_JUSTIFY_LEFT);
     }
 
-    // A red Bluetooth rune, just left of the battery
-    private function drawBluetoothAlert(dc as Dc) as Void {
+    // A Bluetooth rune, just left of the battery
+    private function drawBluetoothAlert(dc as Dc, theme as Theme) as Void {
         var y = BATTERY_Y + (BATTERY_HEIGHT - dc.getFontHeight(_iconFont)) / 2;
 
-        dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(theme.alert, Graphics.COLOR_TRANSPARENT);
         dc.drawText(_batteryX - BLUETOOTH_GAP, y, _iconFont, ICON_GLYPH,
             Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
     // A battery outline, filled in proportion to the charge left
-    private function drawBattery(dc as Dc) as Void {
+    private function drawBattery(dc as Dc, theme as Theme) as Void {
         var percent = System.getSystemStats().battery;
-        var color = percent < BATTERY_HALF_PERCENT ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_DK_GRAY;
+        var color = percent < BATTERY_HALF_PERCENT ? theme.secondary : theme.muted;
         var tipY = BATTERY_Y + (BATTERY_HEIGHT - BATTERY_TIP_HEIGHT) / 2;
 
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.drawRectangle(_batteryX, BATTERY_Y, BATTERY_WIDTH, BATTERY_HEIGHT);
         dc.fillRectangle(_batteryX + BATTERY_WIDTH, tipY, BATTERY_TIP_WIDTH, BATTERY_TIP_HEIGHT);
 
-        var fillColor = percent <= BATTERY_LOW_PERCENT ? Graphics.COLOR_RED : color;
+        var fillColor = percent <= BATTERY_LOW_PERCENT ? theme.alert : color;
         var fillWidth = (BATTERY_WIDTH - 2 * BATTERY_PADDING) * percent / 100;
 
         dc.setColor(fillColor, Graphics.COLOR_TRANSPARENT);

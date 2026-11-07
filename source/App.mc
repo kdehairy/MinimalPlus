@@ -4,6 +4,8 @@ import Toybox.WatchUi;
 
 class WatchFaceApp extends Application.AppBase {
 
+    private var _view as WatchFaceView?;
+
     function initialize() {
         AppBase.initialize();
     }
@@ -18,7 +20,18 @@ class WatchFaceApp extends Application.AppBase {
 
     // Return the initial view of your application here
     function getInitialView() as [Views] or [Views, InputDelegates] {
-        return [ new WatchFaceView() ];
+        var view = new WatchFaceView();
+        _view = view;
+        return [ view ];
+    }
+
+    // Called when the settings change in the Connect IQ app while the face runs
+    function onSettingsChanged() as Void {
+        var view = _view;
+        if (view != null) {
+            view.reloadTheme();
+        }
+        WatchUi.requestUpdate();
     }
 
 }
