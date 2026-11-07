@@ -1,6 +1,7 @@
 import Toybox.ActivityMonitor;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.WatchUi;
 
 // Draws today's steps as a share of the daily goal: a bar along the curve of the
@@ -10,7 +11,9 @@ class StepsBarView {
     private const BAR_WIDTH = 6;
     // The bar's lower end, where the fill starts. 180 degrees is 9 o'clock.
     private const START_DEGREES = 220;
-    private const SWEEP_DEGREES = 80;
+    private const SWEEP_DEGREES = 80.0;
+    private const SEGMENT_COUNT = 10;
+    private const SEGMENT_GAP_DEGREES = 2.0;
     private const ICON_Y = 148;
     private const COUNT_GAP = 4;
     private const SLASH_WIDTH = 8;
@@ -30,7 +33,7 @@ class StepsBarView {
         var steps = info.steps;
         var goal = info.stepGoal;
 
-        drawBar(dc, theme, stepsFillDegrees(steps, goal));
+        drawBar(dc, theme, litSegments(steps, goal));
 
         var iconX = drawIcon(dc, theme);
         if (steps != null && goal != null) {
@@ -63,35 +66,49 @@ class StepsBarView {
         dc.drawText(slashX + SLASH_WIDTH, y, _countFont, goal.toString(), Graphics.TEXT_JUSTIFY_LEFT);
     }
 
-    private function drawBar(dc as Dc, theme as Theme, fillDegrees as Number) as Void {
-        var x = dc.getWidth() / 2.0;
-        var y = dc.getHeight() / 2.0;
-        var radius = Screen.edgeRadius(dc) - BAR_WIDTH / 2.0;
+    // Lit segments rise from the bottom. The rest stay in the base color, like an LCD's unlit segments.
+    private function drawBar(dc as Dc, theme as Theme, litSegments as Number) as Void {
+        var pitch = (SWEEP_DEGREES + SEGMENT_GAP_DEGREES) / SEGMENT_COUNT;
 
-        dc.setPenWidth(BAR_WIDTH);
+        for (var i = 0; i < SEGMENT_COUNT; i++) {
+            var color = i < litSegments ? theme.secondary : theme.muted;
+            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
 
-        dc.setColor(theme.muted, Graphics.COLOR_TRANSPARENT);
-        dc.drawArc(x, y, radius, Graphics.ARC_CLOCKWISE, START_DEGREES, START_DEGREES - SWEEP_DEGREES);
-
-        // Equal start and end angles would draw a complete circle
-        if (fillDegrees > 0) {
-            dc.setColor(theme.secondary, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(x, y, radius, Graphics.ARC_CLOCKWISE, START_DEGREES, START_DEGREES - fillDegrees);
+            var lower = START_DEGREES - i * pitch;
+            drawSegment(dc, lower, lower - pitch + SEGMENT_GAP_DEGREES);
         }
-
-        // The pen width stays set on the dc, so the next drawing would inherit it
-        dc.setPenWidth(1);
     }
 
-    // How much of the sweep the steps fill, full once the goal is reached
-    private function stepsFillDegrees(steps as Number?, goal as Number?) as Number {
+    // A rectangle following the curve
+    private function drawSegment(dc as Dc, lower as Decimal, upper as Decimal) as Void {
+        var outer = Screen.edgeRadius(dc);
+        var inner = outer - BAR_WIDTH;
+
+        dc.fillPolygon([
+            pointAt(dc, lower, outer),
+            pointAt(dc, upper, outer),
+            pointAt(dc, upper, inner),
+            pointAt(dc, lower, inner)
+        ]);
+    }
+
+    private function pointAt(dc as Dc, degrees as Decimal, radius as Decimal) as [Numeric, Numeric] {
+        var radians = Math.toRadians(degrees);
+        return [
+            dc.getWidth() / 2.0 + radius * Math.cos(radians),
+            dc.getHeight() / 2.0 - radius * Math.sin(radians)
+        ];
+    }
+
+    // How many segments the steps light, all of them once the goal is reached
+    private function litSegments(steps as Number?, goal as Number?) as Number {
         if (steps == null || goal == null || goal <= 0) {
             return 0;
         }
         if (steps > goal) {
             steps = goal;
         }
-        return SWEEP_DEGREES * steps / goal;
+        return SEGMENT_COUNT * steps / goal;
     }
 
 }
