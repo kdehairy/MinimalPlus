@@ -6,11 +6,11 @@ CIQ ?= $(HOME)/git_tree/connectiq-sdk-manager-container/ciq
 CIQ_ENGINE ?= docker
 SIM_TIMEOUT ?= 120
 
-# Each font to generate, as name:size:variant, where variant is regular, bold, icon or outline.
-# Override to try others: make fonts FONT_SPECS="time:52:bold date:22:regular"
-FONT_SPECS ?= time:48:bold date:20:regular icons:18:icon notification:14:outline
+# Each font to generate, as name:size:variant, where variant is regular, segment, icon or outline.
+# Override to try others: make fonts FONT_SPECS="time:52:segment date:22:regular"
+FONT_SPECS ?= time:48:segment date:20:regular icons:18:icon notification:14:outline
 FONT_REGULAR ?= fonts/dejavu-sans-latin-400-normal.ttf
-FONT_BOLD ?= fonts/dejavu-sans-latin-700-normal.ttf
+FONT_SEGMENT ?= fonts/DSEG7Classic-Bold.ttf
 FONT_ICON ?= fonts/fa-brands-400.ttf
 FONT_OUTLINE ?= fonts/fa-regular-400.ttf
 CHARS_TIME := 48-58
@@ -102,10 +102,10 @@ fonts:
 		IFS=: read -r name size variant <<< "$$spec"; \
 		case "$$variant" in \
 			regular) file="$(FONT_REGULAR)" ;; \
-			bold) file="$(FONT_BOLD)" ;; \
+			segment) file="$(FONT_SEGMENT)" ;; \
 			icon) file="$(FONT_ICON)" ;; \
 			outline) file="$(FONT_OUTLINE)" ;; \
-			*) echo "$$spec: variant must be regular, bold, icon or outline" >&2; exit 1 ;; \
+			*) echo "$$spec: variant must be regular, segment, icon or outline" >&2; exit 1 ;; \
 		esac; \
 		case "$$name" in \
 			time) chars="$(CHARS_TIME)" ;; \
