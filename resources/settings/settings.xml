@@ -6,4 +6,10 @@
             <listEntry value="2">@Strings.ThemeCasioLcd</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.LeftEdge" title="@Strings.LeftEdgeTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.LeftEdgeNone</listEntry>
+            <listEntry value="1">@Strings.LeftEdgeSteps</listEntry>
+        </settingConfig>
+    </setting>
 </settings>

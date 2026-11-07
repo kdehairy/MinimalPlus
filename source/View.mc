@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
@@ -6,18 +7,32 @@ class WatchFaceView extends WatchUi.WatchFace {
 
     private var _dateTime as DateTimeView?;
     private var _statusBar as StatusBarView?;
-    private var _stepsBar as StepsBarView;
+    private const LEFT_EDGE_PROPERTY = "LeftEdge";
+    // This matches its listEntry value in resources/settings/settings.xml
+    private const LEFT_EDGE_STEPS = 1;
+
+    // Null unless the app settings ask for it, so its fonts aren't loaded for nothing
+    private var _stepsBar as StepsBarView?;
     private var _theme as Theme;
 
     function initialize() {
         WatchFace.initialize();
-        _stepsBar = new StepsBarView();
         _theme = new Theme();
+        loadLeftEdge();
     }
 
-    // Picks up a theme newly chosen in the app settings
-    function reloadTheme() as Void {
+    // Picks up what was newly chosen in the app settings
+    function reloadSettings() as Void {
         _theme = new Theme();
+        loadLeftEdge();
+    }
+
+    private function loadLeftEdge() as Void {
+        if (Application.Properties.getValue(LEFT_EDGE_PROPERTY) != LEFT_EDGE_STEPS) {
+            _stepsBar = null;
+        } else if (_stepsBar == null) {
+            _stepsBar = new StepsBarView();
+        }
     }
 
     // Load your resources here
@@ -43,7 +58,11 @@ class WatchFaceView extends WatchUi.WatchFace {
 
         (_dateTime as DateTimeView).draw(dc, _theme);
         (_statusBar as StatusBarView).draw(dc, _theme);
-        _stepsBar.draw(dc, _theme);
+
+        var stepsBar = _stepsBar;
+        if (stepsBar != null) {
+            stepsBar.draw(dc, _theme);
+        }
     }
 
     // Called when this View is removed from the screen. Save the

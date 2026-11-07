@@ -4,4 +4,7 @@
     <string id="ThemeClassic">Classic</string>
     <string id="ThemeBlue">Blue</string>
     <string id="ThemeCasioLcd">Casio LCD</string>
+    <string id="LeftEdgeTitle">Left edge</string>
+    <string id="LeftEdgeSteps">Steps</string>
+    <string id="LeftEdgeNone">None</string>
 </strings>

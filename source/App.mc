@@ -29,7 +29,7 @@ class WatchFaceApp extends Application.AppBase {
     function onSettingsChanged() as Void {
         var view = _view;
         if (view != null) {
-            view.reloadTheme();
+            view.reloadSettings();
         }
         WatchUi.requestUpdate();
     }
