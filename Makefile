@@ -31,7 +31,18 @@ ICON_CHAR_ID := 65
 SDK := $(patsubst %/,%,$(shell cat $(HOME)/.Garmin/ConnectIQ/current-sdk.cfg 2>/dev/null))
 PRG := bin/$(notdir $(CURDIR))-$(DEVICE).prg
 RELEASE_PRG := bin/$(notdir $(CURDIR))-$(DEVICE)-release.prg
+# The store won't take a beta under the same app ID as the public app, so
+# `make package BETA=1` swaps in this one
+APP_ID := $(shell sed -nE 's/.*<iq:application id="([^"]+)".*/\1/p' manifest.xml)
+BETA_APP_ID := 2c199848-dba3-4290-829c-958cb7863153
+BETA_DIR := bin/beta
+ifeq ($(BETA),1)
+PACKAGE := bin/$(notdir $(CURDIR))-beta.iq
+PACKAGE_JUNGLE := $(BETA_DIR)/monkey.jungle
+else
 PACKAGE := bin/$(notdir $(CURDIR)).iq
+PACKAGE_JUNGLE := monkey.jungle
+endif
 WATCH_DISK ?= /dev/disk/by-label/GARMIN
 WATCH_APP ?= GARMIN/APPS/WATCHFC.PRG
 SOURCES := manifest.xml monkey.jungle $(shell find source resources -type f)
@@ -102,11 +113,22 @@ install: $(RELEASE_PRG)
 
 # The .iq file to upload to the Connect IQ store, as a beta or public app. It holds
 # a release build for every product in manifest.xml, so it ignores DEVICE.
+# BETA=1 builds bin/<name>-beta.iq instead, under BETA_APP_ID.
 package: $(PACKAGE)
 
-$(PACKAGE): $(SOURCES)
+$(PACKAGE): $(SOURCES) $(if $(filter 1,$(BETA)),$(PACKAGE_JUNGLE))
 	$(call require,java "$(SDK)/bin/monkeyc")
-	"$(SDK)/bin/monkeyc" -e -f monkey.jungle -o $@ -y "$(KEY)" -w -r
+	"$(SDK)/bin/monkeyc" -e -f $(PACKAGE_JUNGLE) -o $@ -y "$(KEY)" -w -r
+
+# A jungle can't override another's manifest, so the beta gets its own jungle
+# and a copy of the manifest, pointing back at the same source and resources
+$(BETA_DIR)/monkey.jungle: manifest.xml Makefile
+	@[ -n "$(APP_ID)" ] || { echo "no app ID found in manifest.xml" >&2; exit 1; }
+	mkdir -p $(BETA_DIR)
+	sed 's/id="$(APP_ID)"/id="$(BETA_APP_ID)"/' manifest.xml > $(BETA_DIR)/manifest.xml
+	grep -q 'id="$(BETA_APP_ID)"' $(BETA_DIR)/manifest.xml
+	printf '%s\n' 'project.manifest = manifest.xml' 'base.sourcePath = ../../source' \
+		'base.resourcePath = ../../resources' > $@
 
 # Regenerates the bitmap fonts in resources/fonts. The output is committed, so a
 # plain build doesn't need fontbm. A new name also needs an entry in fonts.xml.
