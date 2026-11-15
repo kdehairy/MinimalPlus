@@ -10,6 +10,7 @@
         <settingConfig type="list">
             <listEntry value="0">@Strings.LeftEdgeNone</listEntry>
             <listEntry value="1">@Strings.LeftEdgeSteps</listEntry>
+            <listEntry value="2">@Strings.LeftEdgeHeartRate</listEntry>
         </settingConfig>
     </setting>
 </settings>

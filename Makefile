@@ -8,7 +8,7 @@ SIM_TIMEOUT ?= 120
 
 # Each font to generate, as name:size:variant, where variant is regular, segment, segment-regular, icon, outline or solid.
 # Override to try others: make fonts FONT_SPECS="time:52:segment date:22:regular"
-FONT_SPECS ?= time:48:segment date:24:regular icons:18:icon notification:14:outline steps:18:solid stepcount:19:regular
+FONT_SPECS ?= time:48:segment date:24:regular icons:18:icon notification:14:outline steps:18:solid heart:24:solid stepcount:19:regular
 FONT_REGULAR ?= fonts/dejavu-sans-latin-400-normal.ttf
 FONT_SEGMENT ?= fonts/DSEG7Classic-Bold.ttf
 FONT_SEGMENT_REGULAR ?= fonts/DSEG7Classic-Regular.ttf
@@ -24,6 +24,8 @@ CHARS_ICONS := 62100
 CHARS_NOTIFICATION := 61664
 # U+F54B, shoe prints. They face right in the font, so `make fonts` turns them to face up.
 CHARS_STEPS := 62795
+# U+F004, a heart
+CHARS_HEART := 61444
 # Icon glyphs are renumbered to this ASCII code ("A"), since the 735XT shows
 # private-use code points as boxes, though the simulator shows them fine.
 ICON_CHAR_ID := 65
@@ -216,6 +218,7 @@ fonts:
 			icons) chars="$(CHARS_ICONS)" ;; \
 			notification) chars="$(CHARS_NOTIFICATION)" ;; \
 			steps) chars="$(CHARS_STEPS)" ;; \
+			heart) chars="$(CHARS_HEART)" ;; \
 			stepcount) chars="$(CHARS_STEP_COUNT)" ;; \
 			*) echo "$$spec: no characters defined for '$$name'" >&2; exit 1 ;; \
 		esac; \

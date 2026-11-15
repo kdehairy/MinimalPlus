@@ -8,11 +8,13 @@ class WatchFaceView extends WatchUi.WatchFace {
     private var _dateTime as DateTimeView?;
     private var _statusBar as StatusBarView?;
     private const LEFT_EDGE_PROPERTY = "LeftEdge";
-    // This matches its listEntry value in resources/settings/settings.xml
+    // These match the listEntry values in resources/settings/settings.xml
     private const LEFT_EDGE_STEPS = 1;
+    private const LEFT_EDGE_HEART_RATE = 2;
 
-    // Null unless the app settings ask for it, so its fonts aren't loaded for nothing
-    private var _stepsBar as StepsBarView?;
+    // Null unless the app settings ask for one, so its fonts aren't loaded for nothing
+    private var _edgeBar as EdgeBarView?;
+    private var _leftEdge as Number? = null;
     private var _theme as Theme;
 
     function initialize() {
@@ -27,11 +29,20 @@ class WatchFaceView extends WatchUi.WatchFace {
         loadLeftEdge();
     }
 
+    // Replaces the bar only when the choice changed, so its fonts aren't reloaded
     private function loadLeftEdge() as Void {
-        if (Application.Properties.getValue(LEFT_EDGE_PROPERTY) != LEFT_EDGE_STEPS) {
-            _stepsBar = null;
-        } else if (_stepsBar == null) {
-            _stepsBar = new StepsBarView();
+        var leftEdge = Application.Properties.getValue(LEFT_EDGE_PROPERTY) as Number?;
+        if (leftEdge == _leftEdge) {
+            return;
+        }
+        _leftEdge = leftEdge;
+
+        // Dropped first, so the old bar's fonts are freed before the new one loads its own
+        _edgeBar = null;
+        if (leftEdge == LEFT_EDGE_STEPS) {
+            _edgeBar = new StepsBarView();
+        } else if (leftEdge == LEFT_EDGE_HEART_RATE) {
+            _edgeBar = new HeartRateBarView();
         }
     }
 
@@ -60,9 +71,9 @@ class WatchFaceView extends WatchUi.WatchFace {
         (_dateTime as DateTimeView).draw(dc, _theme);
         (_statusBar as StatusBarView).draw(dc, _theme);
 
-        var stepsBar = _stepsBar;
-        if (stepsBar != null) {
-            stepsBar.draw(dc, _theme);
+        var edgeBar = _edgeBar;
+        if (edgeBar != null) {
+            edgeBar.draw(dc, _theme);
         }
     }
 

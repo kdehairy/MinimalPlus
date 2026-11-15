@@ -3,6 +3,7 @@
     <font id="IconFont" filename="icons.fnt" filter="A" />
     <font id="NotificationFont" filename="notification.fnt" filter="A" />
     <font id="StepsFont" filename="steps.fnt" filter="A" />
+    <font id="HeartFont" filename="heart.fnt" filter="A" />
     <font id="StepCountFont" filename="stepcount.fnt" filter="0123456789" />
     <font id="DateFont" filename="date.fnt" filter=" 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz" />
 </fonts>
