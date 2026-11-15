@@ -31,6 +31,7 @@ ICON_CHAR_ID := 65
 SDK := $(patsubst %/,%,$(shell cat $(HOME)/.Garmin/ConnectIQ/current-sdk.cfg 2>/dev/null))
 PRG := bin/$(notdir $(CURDIR))-$(DEVICE).prg
 RELEASE_PRG := bin/$(notdir $(CURDIR))-$(DEVICE)-release.prg
+PACKAGE := bin/$(notdir $(CURDIR)).iq
 WATCH_DISK ?= /dev/disk/by-label/GARMIN
 WATCH_APP ?= GARMIN/APPS/WATCHFC.PRG
 SOURCES := manifest.xml monkey.jungle $(shell find source resources -type f)
@@ -47,7 +48,7 @@ require = @for tool in $(1); do \
 		command -v "$$tool" >/dev/null || { echo "missing required program: $$tool" >&2; exit 1; }; \
 	done
 
-.PHONY: build sim run fonts install
+.PHONY: build sim run fonts install package
 
 build: $(PRG)
 
@@ -98,6 +99,14 @@ install: $(RELEASE_PRG)
 	cmp $< "$$target"; \
 	udisksctl unmount -b "$$disk" >/dev/null; \
 	echo "installed $< as $(WATCH_APP); safe to unplug"
+
+# The .iq file to upload to the Connect IQ store, as a beta or public app. It holds
+# a release build for every product in manifest.xml, so it ignores DEVICE.
+package: $(PACKAGE)
+
+$(PACKAGE): $(SOURCES)
+	$(call require,java "$(SDK)/bin/monkeyc")
+	"$(SDK)/bin/monkeyc" -e -f monkey.jungle -o $@ -y "$(KEY)" -w -r
 
 # Regenerates the bitmap fonts in resources/fonts. The output is committed, so a
 # plain build doesn't need fontbm. A new name also needs an entry in fonts.xml.
