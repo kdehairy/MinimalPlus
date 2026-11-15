@@ -11,8 +11,9 @@ class Theme {
     private const ID_BLUE = 1;
 
     var background as Number;
+    // The time, the AM/PM label and the steps bar's fill
     var time as Number;
-    // The date, the notification icon, the battery below half charge, the steps bar's fill, icon and count
+    // The date, the notification icon, the battery below half charge, the steps icon and count
     var secondary as Number;
     // The battery at half charge or above and the steps bar's base
     var muted as Number;

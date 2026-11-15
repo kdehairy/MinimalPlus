@@ -71,7 +71,7 @@ class StepsBarView {
         var pitch = (SWEEP_DEGREES + SEGMENT_GAP_DEGREES) / SEGMENT_COUNT;
 
         for (var i = 0; i < SEGMENT_COUNT; i++) {
-            var color = i < litSegments ? theme.secondary : theme.muted;
+            var color = i < litSegments ? theme.time : theme.muted;
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);
 
             var lower = START_DEGREES - i * pitch;
