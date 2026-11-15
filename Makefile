@@ -44,6 +44,20 @@ else
 PACKAGE := bin/$(notdir $(CURDIR)).iq
 PACKAGE_JUNGLE := monkey.jungle
 endif
+# `make run THEME=n LEFT_EDGE=n` overrides those settings' defaults for one run,
+# with the values from resources/settings/settings.xml. The simulator files every
+# build of this app under the same name, so both share one stored settings file.
+OVERRIDE_DIR := bin/override
+# Marks that the stored settings came from an override run
+OVERRIDE_MARK := bin/override-active
+ifneq ($(THEME)$(LEFT_EDGE),)
+RUN_PRG := $(OVERRIDE_DIR)/$(notdir $(CURDIR))-$(DEVICE)-override.prg
+else
+RUN_PRG := $(PRG)
+endif
+SIM_NAME = $$(basename $(PRG) .prg | tr a-z A-Z)
+SIM_IMAGE ?= connectiq-sdk-manager:u$(shell id -u)
+SIM_APPS := /tmp/com.garmin.connectiq/GARMIN/APPS
 WATCH_DISK ?= /dev/disk/by-label/GARMIN
 WATCH_APP ?= GARMIN/APPS/WATCHFC.PRG
 SOURCES := manifest.xml monkey.jungle $(shell find source resources -type f)
@@ -60,7 +74,7 @@ require = @for tool in $(1); do \
 		command -v "$$tool" >/dev/null || { echo "missing required program: $$tool" >&2; exit 1; }; \
 	done
 
-.PHONY: build sim run fonts install package
+.PHONY: build sim run fonts install package $(OVERRIDE_DIR)/monkey.jungle
 
 build: $(PRG)
 
@@ -90,10 +104,39 @@ sim:
 # monkeydo stays attached while the app runs, printing its System.println output.
 # It also sends the settings definition that monkeyc writes beside the .prg, which
 # the simulator's settings editor needs. The simulator files it under the app's
-# name in capitals.
-run: build sim
-	$(call require,java tr "$(SDK)/bin/monkeydo")
-	"$(SDK)/bin/monkeydo" $(PRG) $(DEVICE) -a "$(SIM_SETTINGS):GARMIN/Settings/$$(basename $(PRG) .prg | tr a-z A-Z)-settings.json"
+# name in capitals, taken from the plain build even for an override build.
+# With THEME or LEFT_EDGE, the stored settings are deleted first, so the overridden
+# defaults apply. The next plain run deletes them again, so the overrides don't
+# linger; otherwise a plain run keeps what was set in the settings editor.
+run: $(RUN_PRG) sim
+	$(call require,java tr "$(SDK)/bin/monkeydo" $(CIQ_ENGINE))
+	@if [ -n "$(THEME)$(LEFT_EDGE)" ] || [ -e $(OVERRIDE_MARK) ]; then \
+		container=$$($(CIQ_ENGINE) ps -q --filter ancestor=$(SIM_IMAGE) | head -1); \
+		[ -n "$$container" ] || { echo "no simulator container from $(SIM_IMAGE); set SIM_IMAGE" >&2; exit 1; }; \
+		$(CIQ_ENGINE) exec "$$container" rm -f "$(SIM_APPS)/SETTINGS/$(SIM_NAME).SET"; \
+		echo "cleared the simulator's stored settings"; \
+	fi
+	@if [ -n "$(THEME)$(LEFT_EDGE)" ]; then touch $(OVERRIDE_MARK); else rm -f $(OVERRIDE_MARK); fi
+	"$(SDK)/bin/monkeydo" $(RUN_PRG) $(DEVICE) -a "$(RUN_PRG:.prg=-settings.json):GARMIN/Settings/$(SIM_NAME)-settings.json"
+
+# A copy of the resources with the overridden defaults, and a jungle pointing back
+# at the real manifest and source. Rebuilt on every override run, since the values
+# can change between runs.
+$(OVERRIDE_DIR)/monkey.jungle:
+	@[[ "$(THEME)" =~ ^[0-9]*$$ && "$(LEFT_EDGE)" =~ ^[0-9]*$$ ]] \
+		|| { echo "THEME and LEFT_EDGE must be numbers, as in resources/settings/settings.xml" >&2; exit 1; }
+	rm -rf $(OVERRIDE_DIR)
+	mkdir -p $(OVERRIDE_DIR)
+	cp -r resources $(OVERRIDE_DIR)/resources
+	$(if $(THEME),sed -i -E 's|(<property id="Theme"[^>]*>)[^<]*<|\1$(THEME)<|' $(OVERRIDE_DIR)/resources/settings/properties.xml)
+	$(if $(LEFT_EDGE),sed -i -E 's|(<property id="LeftEdge"[^>]*>)[^<]*<|\1$(LEFT_EDGE)<|' $(OVERRIDE_DIR)/resources/settings/properties.xml)
+	grep 'property id' $(OVERRIDE_DIR)/resources/settings/properties.xml
+	printf '%s\n' 'project.manifest = ../../manifest.xml' 'base.sourcePath = ../../source' \
+		'base.resourcePath = resources' > $@
+
+$(OVERRIDE_DIR)/%-override.prg: $(OVERRIDE_DIR)/monkey.jungle
+	$(call require,java "$(SDK)/bin/monkeyc")
+	"$(SDK)/bin/monkeyc" -d $(DEVICE) -f $< -o $@ -y "$(KEY)" -w
 
 $(RELEASE_PRG): $(SOURCES)
 	$(call require,java "$(SDK)/bin/monkeyc")
