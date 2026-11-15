@@ -30,7 +30,6 @@ ICON_CHAR_ID := 65
 
 SDK := $(patsubst %/,%,$(shell cat $(HOME)/.Garmin/ConnectIQ/current-sdk.cfg 2>/dev/null))
 PRG := bin/$(notdir $(CURDIR))-$(DEVICE).prg
-RELEASE_PRG := bin/$(notdir $(CURDIR))-$(DEVICE)-release.prg
 SIM_SETTINGS := $(PRG:.prg=-settings.json)
 # The store won't take a beta under the same app ID as the public app, so
 # `make package BETA=1` swaps in this one
@@ -58,8 +57,15 @@ endif
 SIM_NAME = $$(basename $(PRG) .prg | tr a-z A-Z)
 SIM_IMAGE ?= connectiq-sdk-manager:u$(shell id -u)
 SIM_APPS := /tmp/com.garmin.connectiq/GARMIN/APPS
+# `make install` sideloads a dev build: a release build named DEV_APP_NAME, under the
+# real app ID, so it sits beside the store beta as a separate face. It also takes
+# THEME and LEFT_EDGE, since a sideloaded face gets no settings screen on the phone.
+DEV_DIR := bin/dev
+DEV_PRG := $(DEV_DIR)/$(notdir $(CURDIR))-$(DEVICE)-dev.prg
+DEV_APP_NAME ?= MinimalPlus Dev
 WATCH_DISK ?= /dev/disk/by-label/GARMIN
 WATCH_APP ?= GARMIN/APPS/WATCHFC.PRG
+WATCH_SETTINGS ?= GARMIN/APPS/SETTINGS/WATCHFC.SET
 SOURCES := manifest.xml monkey.jungle $(shell find source resources -type f)
 
 # The simulator greets each connection with a banner once it can accept an app;
@@ -74,7 +80,7 @@ require = @for tool in $(1); do \
 		command -v "$$tool" >/dev/null || { echo "missing required program: $$tool" >&2; exit 1; }; \
 	done
 
-.PHONY: build sim run fonts install package $(OVERRIDE_DIR)/monkey.jungle
+.PHONY: build sim run fonts install package $(OVERRIDE_DIR)/monkey.jungle $(DEV_DIR)/monkey.jungle
 
 build: $(PRG)
 
@@ -119,32 +125,43 @@ run: $(RUN_PRG) sim
 	@if [ -n "$(THEME)$(LEFT_EDGE)" ]; then touch $(OVERRIDE_MARK); else rm -f $(OVERRIDE_MARK); fi
 	"$(SDK)/bin/monkeydo" $(RUN_PRG) $(DEVICE) -a "$(RUN_PRG:.prg=-settings.json):GARMIN/Settings/$(SIM_NAME)-settings.json"
 
-# A copy of the resources with the overridden defaults, and a jungle pointing back
-# at the real manifest and source. Rebuilt on every override run, since the values
-# can change between runs.
+# Writes a copy of the resources into $(1), with THEME and LEFT_EDGE as the default
+# settings and, if given, $(2) as the app's name, plus a jungle pointing back at the
+# real manifest and source. The copies are rebuilt every time, since the values can
+# change between runs.
+define make_variant
+@[[ "$(THEME)" =~ ^[0-9]*$$ && "$(LEFT_EDGE)" =~ ^[0-9]*$$ ]] \
+	|| { echo "THEME and LEFT_EDGE must be numbers, as in resources/settings/settings.xml" >&2; exit 1; }
+rm -rf $(1)
+mkdir -p $(1)
+cp -r resources $(1)/resources
+$(if $(THEME),sed -i -E 's|(<property id="Theme"[^>]*>)[^<]*<|\1$(THEME)<|' $(1)/resources/settings/properties.xml)
+$(if $(LEFT_EDGE),sed -i -E 's|(<property id="LeftEdge"[^>]*>)[^<]*<|\1$(LEFT_EDGE)<|' $(1)/resources/settings/properties.xml)
+$(if $(2),sed -i -E 's|(<string id="AppName">)[^<]*<|\1$(2)<|' $(1)/resources/strings/strings.xml)
+@grep -h 'property id\|id="AppName"' $(1)/resources/settings/properties.xml $(1)/resources/strings/strings.xml
+printf '%s\n' 'project.manifest = ../../manifest.xml' 'base.sourcePath = ../../source' \
+	'base.resourcePath = resources' > $(1)/monkey.jungle
+endef
+
 $(OVERRIDE_DIR)/monkey.jungle:
-	@[[ "$(THEME)" =~ ^[0-9]*$$ && "$(LEFT_EDGE)" =~ ^[0-9]*$$ ]] \
-		|| { echo "THEME and LEFT_EDGE must be numbers, as in resources/settings/settings.xml" >&2; exit 1; }
-	rm -rf $(OVERRIDE_DIR)
-	mkdir -p $(OVERRIDE_DIR)
-	cp -r resources $(OVERRIDE_DIR)/resources
-	$(if $(THEME),sed -i -E 's|(<property id="Theme"[^>]*>)[^<]*<|\1$(THEME)<|' $(OVERRIDE_DIR)/resources/settings/properties.xml)
-	$(if $(LEFT_EDGE),sed -i -E 's|(<property id="LeftEdge"[^>]*>)[^<]*<|\1$(LEFT_EDGE)<|' $(OVERRIDE_DIR)/resources/settings/properties.xml)
-	grep 'property id' $(OVERRIDE_DIR)/resources/settings/properties.xml
-	printf '%s\n' 'project.manifest = ../../manifest.xml' 'base.sourcePath = ../../source' \
-		'base.resourcePath = resources' > $@
+	$(call make_variant,$(OVERRIDE_DIR),)
 
 $(OVERRIDE_DIR)/%-override.prg: $(OVERRIDE_DIR)/monkey.jungle
 	$(call require,java "$(SDK)/bin/monkeyc")
 	"$(SDK)/bin/monkeyc" -d $(DEVICE) -f $< -o $@ -y "$(KEY)" -w
 
-$(RELEASE_PRG): $(SOURCES)
-	$(call require,java "$(SDK)/bin/monkeyc")
-	"$(SDK)/bin/monkeyc" -d $(DEVICE) -f monkey.jungle -o $@ -y "$(KEY)" -w -r
+$(DEV_DIR)/monkey.jungle:
+	$(call make_variant,$(DEV_DIR),$(DEV_APP_NAME))
 
-# Copies a release build to a watch connected over USB, then unmounts it so it's
-# safe to unplug. A mount left over from before is redone, in case it's read-only.
-install: $(RELEASE_PRG)
+$(DEV_PRG): $(DEV_DIR)/monkey.jungle
+	$(call require,java "$(SDK)/bin/monkeyc")
+	"$(SDK)/bin/monkeyc" -d $(DEVICE) -f $< -o $@ -y "$(KEY)" -w -r
+
+# Copies the dev build to a watch connected over USB, then unmounts it so it's safe
+# to unplug. A mount left over from before is redone, in case it's read-only. Its
+# stored settings are deleted, so the build's defaults always apply: without a
+# settings screen, nothing else could have set them.
+install: $(DEV_PRG)
 	$(call require,udisksctl findmnt readlink cmp sync)
 	@set -e; \
 	[ -e "$(WATCH_DISK)" ] || { echo "watch not found at $(WATCH_DISK); is it connected?" >&2; exit 1; }; \
@@ -153,6 +170,7 @@ install: $(RELEASE_PRG)
 	udisksctl mount -b "$$disk" >/dev/null; \
 	target="$$(findmnt -rno TARGET --source "$$disk")/$(WATCH_APP)"; \
 	cp $< "$$target"; \
+	rm -f "$$(findmnt -rno TARGET --source "$$disk")/$(WATCH_SETTINGS)"; \
 	sync; \
 	cmp $< "$$target"; \
 	udisksctl unmount -b "$$disk" >/dev/null; \
