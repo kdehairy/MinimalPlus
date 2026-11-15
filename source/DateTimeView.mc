@@ -15,8 +15,11 @@ class DateTimeView {
     private const TIME_DIGIT_LEFT_PADDING = 5;
     private const TIME_ONE_LEFT_PADDING = 28;
     private const AM_PM_RIGHT_PADDING = 2;
-    // How far below the top of its line the date font's letters end
-    private const AM_PM_BASELINE = 19;
+    // The date font's ascent, from its .fnt file: how far below the top of its line its
+    // letters end. The date and AM/PM labels both use it.
+    private const DATE_FONT_ASCENT = 23;
+    // From the date's baseline to the top of the time digits
+    private const DATE_TIME_GAP = 3;
 
     private var _timeFont as FontResource;
     private var _timeLabel as Text;
@@ -35,11 +38,12 @@ class DateTimeView {
         var timeBottom = _timeLabel.locY + Graphics.getFontAscent(_timeFont);
         _timeLabel.setLocation(Screen.rightEdge(dc, timeBottom), _timeLabel.locY);
 
-        // The date ends at the same right edge as the time
-        _dateLabel.setLocation(_timeLabel.locX, _dateLabel.locY);
+        // The date ends at the same right edge as the time, its baseline just above the
+        // digits, so a bigger date font grows upward
+        _dateLabel.setLocation(_timeLabel.locX, _timeLabel.locY - DATE_TIME_GAP - DATE_FONT_ASCENT);
 
         // Level with the bottom of the digits
-        _amPmLabel.setLocation(0, timeBottom - AM_PM_BASELINE);
+        _amPmLabel.setLocation(0, timeBottom - DATE_FONT_ASCENT);
     }
 
     function draw(dc as Dc, theme as Theme) as Void {
