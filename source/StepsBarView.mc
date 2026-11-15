@@ -5,10 +5,10 @@ import Toybox.Math;
 import Toybox.WatchUi;
 
 // Draws today's steps as a share of the daily goal: a bar along the curve of the
-// left edge, with an icon at its foot and the count beside the icon
+// left edge, with an icon and the step count at its foot
 class StepsBarView {
 
-    private const BAR_WIDTH = 6;
+    private const BAR_WIDTH = 8;
     // The bar's lower end, where the fill starts. 180 degrees is 9 o'clock.
     private const START_DEGREES = 220;
     private const SWEEP_DEGREES = 80.0;
@@ -16,7 +16,6 @@ class StepsBarView {
     private const SEGMENT_GAP_DEGREES = 2.0;
     private const ICON_Y = 148;
     private const COUNT_GAP = 4;
-    private const SLASH_WIDTH = 8;
     // The icon font holds a single glyph, renumbered to this character by `make fonts`
     private const ICON_GLYPH = "A";
 
@@ -36,8 +35,8 @@ class StepsBarView {
         drawBar(dc, theme, litSegments(steps, goal));
 
         var iconX = drawIcon(dc, theme);
-        if (steps != null && goal != null) {
-            drawCount(dc, theme, iconX + dc.getTextWidthInPixels(ICON_GLYPH, _iconFont) + COUNT_GAP, steps, goal);
+        if (steps != null) {
+            drawCount(dc, theme, iconX + dc.getTextWidthInPixels(ICON_GLYPH, _iconFont) + COUNT_GAP, steps);
         }
     }
 
@@ -51,19 +50,12 @@ class StepsBarView {
         return x;
     }
 
-    // Shares the icon's baseline. The count font has no slash, so it's drawn as a line.
-    private function drawCount(dc as Dc, theme as Theme, x as Number, steps as Number, goal as Number) as Void {
-        var ascent = Graphics.getFontAscent(_countFont);
-        var y = ICON_Y + Graphics.getFontAscent(_iconFont) - ascent;
-        var stepsText = steps.toString();
+    // Shares the icon's baseline
+    private function drawCount(dc as Dc, theme as Theme, x as Number, steps as Number) as Void {
+        var y = ICON_Y + Graphics.getFontAscent(_iconFont) - Graphics.getFontAscent(_countFont);
 
         dc.setColor(theme.secondary, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, _countFont, stepsText, Graphics.TEXT_JUSTIFY_LEFT);
-
-        var slashX = x + dc.getTextWidthInPixels(stepsText, _countFont);
-        dc.drawLine(slashX, y + ascent - 1, slashX + SLASH_WIDTH - 1, y);
-
-        dc.drawText(slashX + SLASH_WIDTH, y, _countFont, goal.toString(), Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(x, y, _countFont, steps.toString(), Graphics.TEXT_JUSTIFY_LEFT);
     }
 
     // Lit segments rise from the bottom. The rest stay in the base color, like an LCD's unlit segments.

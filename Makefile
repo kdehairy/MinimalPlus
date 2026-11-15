@@ -8,7 +8,7 @@ SIM_TIMEOUT ?= 120
 
 # Each font to generate, as name:size:variant, where variant is regular, segment, segment-regular, icon, outline or solid.
 # Override to try others: make fonts FONT_SPECS="time:52:segment date:22:regular"
-FONT_SPECS ?= time:48:segment date:20:regular icons:18:icon notification:14:outline steps:18:solid stepcount:10:segment-regular
+FONT_SPECS ?= time:48:segment date:20:regular icons:18:icon notification:14:outline steps:18:solid stepcount:19:regular
 FONT_REGULAR ?= fonts/dejavu-sans-latin-400-normal.ttf
 FONT_SEGMENT ?= fonts/DSEG7Classic-Bold.ttf
 FONT_SEGMENT_REGULAR ?= fonts/DSEG7Classic-Regular.ttf
