@@ -31,6 +31,7 @@ ICON_CHAR_ID := 65
 SDK := $(patsubst %/,%,$(shell cat $(HOME)/.Garmin/ConnectIQ/current-sdk.cfg 2>/dev/null))
 PRG := bin/$(notdir $(CURDIR))-$(DEVICE).prg
 RELEASE_PRG := bin/$(notdir $(CURDIR))-$(DEVICE)-release.prg
+SIM_SETTINGS := $(PRG:.prg=-settings.json)
 # The store won't take a beta under the same app ID as the public app, so
 # `make package BETA=1` swaps in this one
 APP_ID := $(shell sed -nE 's/.*<iq:application id="([^"]+)".*/\1/p' manifest.xml)
@@ -87,9 +88,12 @@ sim:
 	exit 1
 
 # monkeydo stays attached while the app runs, printing its System.println output.
+# It also sends the settings definition that monkeyc writes beside the .prg, which
+# the simulator's settings editor needs. The simulator files it under the app's
+# name in capitals.
 run: build sim
-	$(call require,java "$(SDK)/bin/monkeydo")
-	"$(SDK)/bin/monkeydo" $(PRG) $(DEVICE)
+	$(call require,java tr "$(SDK)/bin/monkeydo")
+	"$(SDK)/bin/monkeydo" $(PRG) $(DEVICE) -a "$(SIM_SETTINGS):GARMIN/Settings/$$(basename $(PRG) .prg | tr a-z A-Z)-settings.json"
 
 $(RELEASE_PRG): $(SOURCES)
 	$(call require,java "$(SDK)/bin/monkeyc")
