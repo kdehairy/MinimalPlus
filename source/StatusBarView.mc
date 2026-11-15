@@ -71,22 +71,25 @@ class StatusBarView {
             Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
-    // A battery outline, filled in proportion to the charge left
+    // A battery outline, filled in proportion to the charge left. The whole icon
+    // takes the color of the charge level.
     private function drawBattery(dc as Dc, theme as Theme) as Void {
         var percent = System.getSystemStats().battery;
-        var color = percent < BATTERY_HALF_PERCENT ? theme.secondary : theme.muted;
         var tipY = BATTERY_Y + (BATTERY_HEIGHT - BATTERY_TIP_HEIGHT) / 2;
-
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawRectangle(_batteryX, BATTERY_Y, BATTERY_WIDTH, BATTERY_HEIGHT);
-        dc.fillRectangle(_batteryX + BATTERY_WIDTH, tipY, BATTERY_TIP_WIDTH, BATTERY_TIP_HEIGHT);
-
-        var fillColor = percent <= BATTERY_LOW_PERCENT ? theme.alert : color;
         var fillWidth = (BATTERY_WIDTH - 2 * BATTERY_PADDING) * percent / 100;
 
-        dc.setColor(fillColor, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(batteryColor(theme, percent), Graphics.COLOR_TRANSPARENT);
+        dc.drawRectangle(_batteryX, BATTERY_Y, BATTERY_WIDTH, BATTERY_HEIGHT);
+        dc.fillRectangle(_batteryX + BATTERY_WIDTH, tipY, BATTERY_TIP_WIDTH, BATTERY_TIP_HEIGHT);
         dc.fillRectangle(_batteryX + BATTERY_PADDING, BATTERY_Y + BATTERY_PADDING,
             fillWidth, BATTERY_HEIGHT - 2 * BATTERY_PADDING);
+    }
+
+    private function batteryColor(theme as Theme, percent as Float) as Number {
+        if (percent <= BATTERY_LOW_PERCENT) {
+            return theme.alert;
+        }
+        return percent < BATTERY_HALF_PERCENT ? theme.secondary : theme.muted;
     }
 
 }
